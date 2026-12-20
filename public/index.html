@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitEscrow — milestone escrow on Stellar</title>
+<meta name="description" content="Lock a freelancer milestone in a native Stellar claimable balance. Freelancer claims before the deadline, client refunds after it. No smart contract, no custodian.">
+<style>
+  :root{--bg:#070b16;--panel:#0e1526;--panel2:#111c33;--line:#22304f;--text:#e8eefc;--muted:#93a4c7;--accent:#6ee7c8;--accent2:#8ab4ff;--warn:#ffd479;--bad:#ff9a9a;--radius:16px}
+  *{box-sizing:border-box} body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#17305e 0,transparent 60%),radial-gradient(700px 420px at 0 0,#0d2b2b 0,transparent 55%),var(--bg);color:var(--text)}
+  main{max-width:980px;margin:0 auto;padding:40px 20px 72px}
+  header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .logo{width:52px;height:52px;flex:none}
+  h1{font-size:clamp(28px,4.5vw,42px);margin:0;letter-spacing:-.02em}
+  .tag{color:var(--muted);margin:4px 0 0;max-width:640px}
+  .badge{margin-left:auto;border:1px solid var(--line);background:var(--panel);color:var(--accent);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:28px 0}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:14px}
+  .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#123b33;color:var(--accent);font-weight:700;font-size:14px;margin-bottom:10px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+  .tabs button{background:var(--panel);color:var(--muted);border:1px solid var(--line);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:600}
+  .tabs button[aria-selected="true"]{background:var(--accent);color:#04231b;border-color:transparent}
+  section.panel{display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  section.panel.active{display:block}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+  input,textarea{width:100%;background:#0a1120;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit}
+  input:focus,textarea:focus{outline:2px solid var(--accent2);outline-offset:1px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+  .btn{margin-top:18px;background:var(--accent);color:#04231b;border:0;padding:12px 20px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btn.ghost{background:transparent;color:var(--accent2);border:1px solid var(--line)}
+  .out{margin-top:16px;background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;word-break:break-all;white-space:pre-wrap;display:none}
+  .out.show{display:block}.out a{color:var(--accent2)}
+  .warn{color:var(--warn);font-size:13px;margin-top:10px}
+  footer{color:var(--muted);font-size:13px;margin-top:28px}
+  code{color:var(--accent)}
+</style>
+<script type="importmap">
+{"imports":{"@stellar/stellar-sdk":"https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/+esm"}}
+</script>
+</head>
+<body>
+<main>
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="9" fill="#6ee7c8"/><ellipse cx="32" cy="32" rx="28" ry="12" fill="none" stroke="#8ab4ff" stroke-width="3" transform="rotate(-24 32 32)"/><circle cx="55" cy="20" r="5" fill="#ffd479"/></svg>
+    <div>
+      <h1>OrbitEscrow</h1>
+      <p class="tag">Milestone escrow for freelancers, settled by the Stellar ledger itself — a native claimable balance, not a smart contract and not a custodian.</p>
+    </div>
+    <span class="badge">Stellar testnet</span>
+  </header>
+
+  <div class="how">
+    <div class="card"><span class="num">1</span><h3>Client locks the milestone</h3><p>The amount moves into a claimable balance. The invoice hash rides in the memo, binding the escrow to the agreement without publishing it.</p></div>
+    <div class="card"><span class="num">2</span><h3>Freelancer claims in window</h3><p>The freelancer is a claimant with a <em>before-expiry</em> predicate — delivery done, one claim, funds land in seconds.</p></div>
+    <div class="card"><span class="num">3</span><h3>Client refunds after expiry</h3><p>The client is a claimant with a <em>not-before-expiry</em> predicate. No delivery by the deadline, the client takes it back. The ledger enforces both.</p></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="create">Create escrow</button>
+    <button role="tab" aria-selected="false" data-tab="settle">Claim / refund</button>
+    <button role="tab" aria-selected="false" data-tab="verify">Verify escrow</button>
+    <button role="tab" aria-selected="false" data-tab="keys">Testnet keys</button>
+  </div>
+
+  <section class="panel active" id="tab-create">
+    <label>Milestone title</label>
+    <input id="c-title" value="Landing page design — milestone 1" maxlength="120">
+    <div class="row">
+      <div><label>Amount (XLM)</label><input id="c-amount" value="25" inputmode="decimal"></div>
+      <div><label>Claim window (hours)</label><input id="c-hours" value="72" inputmode="decimal"></div>
+    </div>
+    <label>Freelancer address (G…)</label>
+    <input id="c-freelancer" placeholder="G..." autocomplete="off" spellcheck="false">
+    <label>Your client secret key (S…, testnet only — signs locally, never sent anywhere)</label>
+    <input id="c-secret" type="password" placeholder="S..." autocomplete="off">
+    <button class="btn" id="c-go">Lock escrow on testnet</button>
+    <p class="warn">Testnet only. Never paste a mainnet secret into any web page, including this one.</p>
+    <div class="out" id="c-out" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="tab-settle">
+    <label>Balance ID (72-char hex from the create step)</label>
+    <input id="s-id" placeholder="00000000…" autocomplete="off" spellcheck="false">
+    <label>Your secret key (S…, testnet only — freelancer to claim, client to refund)</label>
+    <input id="s-secret" type="password" placeholder="S..." autocomplete="off">
+    <button class="btn" id="s-go">Settle escrow</button>
+    <p class="warn">The ledger checks your predicate window. Outside it, the transaction is rejected — that is the escrow working.</p>
+    <div class="out" id="s-out" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="tab-verify">
+    <label>Balance ID</label>
+    <input id="v-id" placeholder="00000000…" autocomplete="off" spellcheck="false">
+    <button class="btn" id="v-go">Verify on Horizon</button>
+    <div class="out" id="v-out" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="tab-keys">
+    <p style="color:var(--muted);margin-top:0">Generate a throwaway testnet account and fund it with Friendbot, so you can try the full flow in a minute.</p>
+    <button class="btn" id="k-go">Generate + fund testnet account</button>
+    <div class="out" id="k-out" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    Built for Stellar Hacks: Full Orbit. Core logic in <code>src/escrow.mjs</code> is shared by this UI, the CLI demo (<code>npm run demo</code>) and the tests (<code>npm test</code>).
+    Honest limits: native XLM only in v1; the freelancer must claim before expiry; there is no arbitrator — the deadline <em>is</em> the dispute rule, so agree the window up front.
+  </footer>
+</main>
+
+<script type="module">
+import { Keypair } from "@stellar/stellar-sdk";
+import { createEscrow, settleEscrow, verifyEscrow, fundTestnet, xlmBalance, TESTNET } from "/src/escrow.mjs";
+
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  document.querySelectorAll("section.panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + b.dataset.tab));
+}));
+
+function show(id, html) { const el = $(id); el.innerHTML = html; el.classList.add("show"); }
+async function run(btnId, outId, fn) {
+  const btn = $(btnId); btn.disabled = true; show(outId, "Working…");
+  try { show(outId, await fn()); }
+  catch (e) { show(outId, "Error: " + e.message); }
+  finally { btn.disabled = false; }
+}
+const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+
+$("k-go").addEventListener("click", () => run("k-go", "k-out", async () => {
+  const kp = Keypair.random();
+  await fundTestnet(kp.publicKey());
+  return `Public key: ${kp.publicKey()}\nSecret key: ${kp.secret()}\nBalance: ${await xlmBalance(kp.publicKey())} XLM (testnet)\n${link(TESTNET.explorerAccount(kp.publicKey()), "View account on stellar.expert")}\nSave the secret somewhere safe — it is shown once.`;
+}));
+
+$("c-go").addEventListener("click", () => run("c-go", "c-out", async () => {
+  const hours = Number($("c-hours").value);
+  if (!(hours > 0)) throw new Error("Claim window must be a positive number of hours.");
+  const r = await createEscrow({
+    clientSecret: $("c-secret").value.trim(),
+    freelancer: $("c-freelancer").value.trim(),
+    amountXlm: $("c-amount").value.trim(),
+    title: $("c-title").value,
+    expiresAt: new Date(Date.now() + hours * 3600_000),
+  });
+  $("s-id").value = r.balanceId; $("v-id").value = r.balanceId;
+  return `Escrow locked: ${r.invoice.amountXlm} XLM until ${r.invoice.expiresAt}\nBalance ID: ${r.balanceId}\nInvoice hash (memo): ${r.invoiceHash}\n${link(r.explorer, "Create transaction on stellar.expert")}\nShare the Balance ID with the freelancer — they claim from the Claim / refund tab.`;
+}));
+
+$("s-go").addEventListener("click", () => run("s-go", "s-out", async () => {
+  const r = await settleEscrow({ secret: $("s-secret").value.trim(), balanceId: $("s-id").value.trim() });
+  return `Settled by ${r.by}\n${link(r.explorer, "Settlement transaction on stellar.expert")}`;
+}));
+
+$("v-go").addEventListener("click", () => run("v-go", "v-out", async () => {
+  const r = await verifyEscrow($("v-id").value.trim());
+  if (!r.exists) return r.note;
+  const lines = r.claimants.map((c) => `${c.role}: ${c.account}\n  window ${c.window} — can settle now: ${c.canSettleNow ? "YES" : "no"}`);
+  return `Amount: ${r.amount} ${r.asset}\nSponsor: ${r.sponsor}\n${lines.join("\n")}`;
+}));
+</script>
+</body>
+</html>

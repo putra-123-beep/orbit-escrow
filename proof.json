@@ -1,0 +1,26 @@
+{
+  "network": "Stellar testnet",
+  "generatedAt": "2026-12-20T18:23:11.242Z",
+  "client": "GD2IGHHPTGUE4XADNDWCCNWBTJBKUOPD6ORL4YFISA6RECR3R22NA7T3",
+  "freelancer": "GBU6IQ4VORQJWCO4CAWE73I6TLLHSOKT3JFAHMRXSVKH5MRTU3IDS2M3",
+  "claimPath": {
+    "balanceId": "0000000087f6ca18a85828bcb2d9947568181017aaa2bb27c397ebf1b46daf2c532cd197",
+    "amountXlm": "25",
+    "invoiceHash": "07cc6ad33c953222bd3bac87f8cf508429e548c123cca9fd7f4f5908ae06da21",
+    "createTx": "a826163ac2ff9cff7cec185374597c4c3214d40c91217cb41145e1b76507193e",
+    "claimTx": "98937b4e18fe2508abb48cac6678e5aac09cc4c9debb9b49bd36f4ef1f6858eb"
+  },
+  "refundPath": {
+    "balanceId": "0000000006e47d1cc43a029f76bc4f407254e32eecbd5de7907e88def624b3059937fb87",
+    "amountXlm": "5",
+    "invoiceHash": "93ed59364e33e4f7bfca6c317b33626a61be8b354b5ab6d4816c7c266ef893cf",
+    "createTx": "de2719cbbc59e40345323aaea464496cc587bc9ad4bc82b737c12a211e33865b",
+    "refundTx": "6d19c3a12f34a6dbd512da9150f1fbc2b347d49563d009f1a5fd7a3ce710e51f"
+  },
+  "explorer": {
+    "claimCreate": "https://stellar.expert/explorer/testnet/tx/a826163ac2ff9cff7cec185374597c4c3214d40c91217cb41145e1b76507193e",
+    "claim": "https://stellar.expert/explorer/testnet/tx/98937b4e18fe2508abb48cac6678e5aac09cc4c9debb9b49bd36f4ef1f6858eb",
+    "refundCreate": "https://stellar.expert/explorer/testnet/tx/de2719cbbc59e40345323aaea464496cc587bc9ad4bc82b737c12a211e33865b",
+    "refund": "https://stellar.expert/explorer/testnet/tx/6d19c3a12f34a6dbd512da9150f1fbc2b347d49563d009f1a5fd7a3ce710e51f"
+  }
+}

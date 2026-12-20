@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "description": "Milestone escrow for freelancers on Stellar using native claimable balances \u2014 no smart contract, no custodian.",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "name": "orbit-escrow",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "start": "node src/server.mjs",
+    "test": "node --test test/escrow.test.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
